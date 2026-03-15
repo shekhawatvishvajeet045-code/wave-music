@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — WaveTune</title>
+  <meta name="description" content="Sign in to WaveTune — Your personal Bollywood music player">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- Firebase CDN (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <style>
+    .file-warning{display:none;background:#7c2d12;border:1px solid #f97316;border-radius:10px;
+      padding:14px 18px;margin-bottom:20px;font-size:.83rem;line-height:1.7;color:#fed7aa;}
+    .file-warning strong{color:#fb923c;display:block;margin-bottom:4px;font-size:.9rem;}
+    .file-warning code{background:rgba(0,0,0,.3);border-radius:4px;padding:2px 6px;font-family:monospace;}
+  </style>
+</head>
+<body class="auth-body">
+
+  <div class="auth-wrap">
+    <!-- file:// protocol warning (auto-shown if not served via http) -->
+    <div class="file-warning" id="fileWarning">
+      <strong>⚠️ Firebase won't work from file:// URLs</strong>
+      You opened this file directly. Firebase requires an HTTP server.<br>
+      Run this command in your project folder terminal to start a server:<br>
+      <code>powershell -File server.ps1</code><br>
+      Then open: <code>http://localhost:8080/login.html</code>
+    </div>
+    <!-- Logo -->
+    <div class="auth-logo">
+      <div class="logo-mark">
+        <div class="logo-icon">🎵</div>
+        <h1>WaveTune</h1>
+      </div>
+      <p>Your Bollywood music universe</p>
+    </div>
+
+    <!-- Card -->
+    <div class="auth-card">
+      <h2>Welcome back 👋</h2>
+      <p class="auth-sub">Sign in to continue listening</p>
+
+      <form id="loginForm" novalidate>
+        <!-- Email -->
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <i class="fas fa-envelope input-icon top"></i>
+          <input type="email" id="email" placeholder="you@example.com" autocomplete="email" required>
+          <div class="form-error" id="emailError"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label for="password">Password</label>
+          <i class="fas fa-lock input-icon top"></i>
+          <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+          <span class="pw-toggle" id="pwToggle" title="Show/hide password">
+            <i class="far fa-eye"></i>
+          </span>
+          <div class="form-error" id="passwordError"></div>
+        </div>
+
+        <!-- Submit -->
+        <div class="form-error" id="formError"></div>
+        <button type="submit" class="btn-primary" id="loginBtn">
+          <span class="btn-text">Sign In</span>
+          <span class="spinner"><i class="fas fa-circle-notch fa-spin"></i></span>
+        </button>
+      </form>
+
+      <div class="auth-link">
+        Don't have an account? <a href="signup.html">Create one</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/firebase.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Show warning if opened from file:// protocol
+    if (window.location.protocol === 'file:') {
+      document.getElementById('fileWarning').style.display = 'block';
+    }
+
+    // Redirect if already logged in
+    redirectIfLoggedIn();
+
+    // Password toggle
+    const pwToggle = document.getElementById('pwToggle');
+    const pwInput  = document.getElementById('password');
+    pwToggle.addEventListener('click', () => {
+      const show = pwInput.type === 'password';
+      pwInput.type = show ? 'text' : 'password';
+      pwToggle.innerHTML = `<i class="far fa-eye${show ? '-slash' : ''}"></i>`;
+    });
+
+    // Form submission
+    document.getElementById('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      clearErrors();
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      let valid = true;
+
+      if (!email) { showError('emailError', 'Email is required'); valid = false; }
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('emailError', 'Enter a valid email'); valid = false; }
+      if (!password) { showError('passwordError', 'Password is required'); valid = false; }
+      if (!valid) return;
+
+      const btn = document.getElementById('loginBtn');
+      btn.classList.add('loading'); btn.disabled = true;
+
+      const result = await loginUser(email, password);
+
+      if (result.success) {
+        window.location.href = 'index.html';
+      } else {
+        showError('formError', result.error);
+        btn.classList.remove('loading'); btn.disabled = false;
+      }
+    });
+
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = msg; el.classList.add('show'); }
+    }
+    function clearErrors() {
+      document.querySelectorAll('.form-error').forEach(el => { el.textContent = ''; el.classList.remove('show'); });
+    }
+  </script>
+</body>
+</html>

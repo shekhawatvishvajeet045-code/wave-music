@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WaveTune — Music Player</title>
+  <meta name="description" content="WaveTune — Bollywood music player with playlists, favorites, and more">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <!-- Firebase CDN (compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<!-- ========================================================
+     APP LAYOUT
+     ======================================================== -->
+<div class="app-layout">
+
+  <!-- ── HEADER ──────────────────────────────────────────── -->
+  <header class="header">
+    <!-- Mobile menu toggle -->
+    <button id="menuToggle" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
+
+    <!-- Logo -->
+    <div class="logo">
+      <div class="logo-icon">🎵</div>
+      <h1>WaveTune</h1>
+    </div>
+
+    <!-- Search -->
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input type="text" id="searchInput" placeholder="Search Bollywood songs, artists…" aria-label="Search songs">
+    </div>
+
+    <!-- Right: mini-player toggle + user chip + logout -->
+    <div class="header-right">
+      <button class="mini-toggle" id="miniPlayerToggle" title="Mini Player" aria-label="Open mini player">
+        <i class="fas fa-compress-alt"></i>
+      </button>
+      <div class="user-chip">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <span id="userName">...</span>
+      </div>
+      <button class="btn-logout" id="logoutBtn" aria-label="Logout">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Logout</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── SIDEBAR ─────────────────────────────────────────── -->
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-label">Browse</div>
+
+    <a class="nav-link active" href="#" data-section="home" aria-label="Home">
+      <i class="fas fa-home"></i> Home
+    </a>
+
+    <div class="sidebar-label">Library</div>
+
+    <a class="nav-link" href="#" data-section="playlist" aria-label="My Playlist">
+      <i class="fas fa-list-music"></i> My Playlist
+      <span class="nav-badge" id="playlistCount"></span>
+    </a>
+    <a class="nav-link" href="#" data-section="favorites" aria-label="Favorites">
+      <i class="fas fa-heart"></i> Favorites
+    </a>
+    <a class="nav-link" href="#" data-section="recent" aria-label="Recently Played">
+      <i class="fas fa-history"></i> Recently Played
+    </a>
+
+    <!-- Keyboard shortcuts hint -->
+    <div class="sidebar-footer">
+      <div class="keyboard-hint">
+        <strong>⌨️ Shortcuts</strong>
+        <kbd>Space</kbd> Play/Pause<br>
+        <kbd>←</kbd> <kbd>→</kbd> Prev/Next<br>
+        <kbd>M</kbd> Mute<br>
+        <kbd>↑</kbd> <kbd>↓</kbd> Volume
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── MAIN CONTENT ────────────────────────────────────── -->
+  <main class="main-content" role="main">
+    <div class="section-header">
+      <h2 id="sectionTitle">🔥 Trending Now</h2>
+      <span class="see-all" onclick="loadTrending()">Refresh</span>
+    </div>
+
+    <div class="songs-grid" id="songsGrid" role="list" aria-label="Songs">
+      <!-- Populated via app.js -->
+    </div>
+  </main>
+
+  <!-- ── BOTTOM PLAYER BAR ───────────────────────────────── -->
+  <footer class="player-bar" id="playerBar" role="region" aria-label="Music player">
+
+    <!-- Song info -->
+    <div class="player-info">
+      <div class="player-art-wrap">
+        <img id="playerAlbumArt" src="assets/images/default-cover.jpg" alt="Album art">
+      </div>
+      <div class="info">
+        <p id="playerSongTitle">No song selected</p>
+        <p id="playerArtistName">—</p>
+      </div>
+      <button class="btn-icon" id="playerLikeBtn" aria-label="Like song">
+        <i class="far fa-heart"></i>
+      </button>
+    </div>
+
+    <!-- Controls + Progress + Visualizer -->
+    <div class="player-controls">
+      <!-- Control buttons -->
+      <div class="controls-row">
+        <button class="ctrl-btn" id="shuffleBtn" title="Shuffle (S)" aria-label="Shuffle">
+          <i class="fas fa-random"></i>
+        </button>
+        <button class="ctrl-btn" id="prevBtn" title="Previous (←)" aria-label="Previous">
+          <i class="fas fa-step-backward"></i>
+        </button>
+        <button id="playBtn" title="Play/Pause (Space)" aria-label="Play/Pause">
+          <i class="fas fa-play"></i>
+        </button>
+        <button class="ctrl-btn" id="nextBtn" title="Next (→)" aria-label="Next">
+          <i class="fas fa-step-forward"></i>
+        </button>
+        <button class="ctrl-btn" id="repeatBtn" title="Repeat" aria-label="Repeat">
+          <i class="fas fa-redo"></i>
+        </button>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-wrap">
+        <span class="time" id="currentTime">0:00</span>
+        <div class="progress-track" id="progressBar" role="slider" aria-label="Song progress">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-thumb" id="progressThumb"></div>
+        </div>
+        <span class="time" id="totalTime">--:--</span>
+      </div>
+
+      <!-- Visualizer -->
+      <div class="visualizer-wrap">
+        <canvas id="visualizerCanvas" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <!-- Volume -->
+    <div class="player-right">
+      <button id="volumeIcon" title="Mute (M)" aria-label="Toggle mute">
+        <i class="fas fa-volume-up"></i>
+      </button>
+      <input type="range" id="volumeSlider" min="0" max="100" value="70" aria-label="Volume">
+    </div>
+  </footer>
+
+</div><!-- end .app-layout -->
+
+<!-- ── MINI PLAYER ────────────────────────────────────────── -->
+<div class="mini-player" id="miniPlayer" role="dialog" aria-label="Mini player">
+  <div class="mini-player-header">
+    <img id="miniArt" src="assets/images/default-cover.jpg" alt="Now playing">
+    <div class="mini-info">
+      <p id="miniTitle">—</p>
+      <p id="miniArtist"></p>
+    </div>
+    <button id="closeMini" aria-label="Close mini player"><i class="fas fa-times"></i></button>
+  </div>
+  <div class="mini-controls">
+    <button class="mini-btn" onclick="player?.prev()" aria-label="Previous">
+      <i class="fas fa-step-backward"></i>
+    </button>
+    <button class="mini-btn" id="miniPlayBtn" aria-label="Play/Pause">
+      <i class="fas fa-play"></i>
+    </button>
+    <button class="mini-btn" onclick="player?.next()" aria-label="Next">
+      <i class="fas fa-step-forward"></i>
+    </button>
+  </div>
+</div>
+
+<!-- ── TOAST NOTIFICATION ────────────────────────────────── -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- ── SCRIPTS ───────────────────────────────────────────── -->
+<script src="js/firebase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/player.js"></script>
+<script src="js/app.js"></script>
+
+<!-- Sync mini-player play button with player state -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Wait for player to be ready
+    const syncMini = () => {
+      if (!window.player) return;
+      player.onPlayStateChange = isPlaying => {
+        const btn = document.getElementById('miniPlayBtn');
+        if (btn) btn.innerHTML = isPlaying
+          ? '<i class="fas fa-pause"></i>'
+          : '<i class="fas fa-play"></i>';
+      };
+    };
+    setTimeout(syncMini, 100);
+  });
+</script>
+</body>
+</html>

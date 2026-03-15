@@ -1,0 +1,11 @@
+{
+  "name": "wavetune",
+  "version": "1.0.0",
+  "description": "WaveTune Music Player",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "ISC"
+}
